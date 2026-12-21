@@ -458,10 +458,13 @@ body.rail{padding-left:104px}
 <div id="toasts" aria-live="polite"></div>
 <script>
 /* ---------- State ---------- */
-const KEY='auction_v1', $=(s,e=document)=>e.querySelector(s), $$=(s,e=document)=>[...e.querySelectorAll(s)];
+const KEY='auction_alwin_live_v1', $=(s,e=document)=>e.querySelector(s), $$=(s,e=document)=>[...e.querySelectorAll(s)];
 const blank=()=>({no:'',name:'',amt:'',page:0});
 const fresh=()=>({budget:200000,wheelN:150,removed:[],pdfName:'',pdfPages:0,teams:Array.from({length:12},(_,i)=>({name:'Team '+(i+1),logo:'',players:Array.from({length:11},blank)}))});
-let S; try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+const okS=x=>!!(x&&Array.isArray(x.teams)&&x.teams.length&&x.teams.every(t=>t&&Array.isArray(t.players)));
+if(!okS(S)){try{const o=JSON.parse(localStorage.getItem('auction_v1'));if(okS(o))S=o;else if(o)window.__foreignData=1}catch(e){}}
+if(!okS(S))S=fresh();
 const U={tab:'dash',sub:'players',page:1,team:null}; let pdf=null, TH={}, muted=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage full – logos may be too large','err')}try{window.pushSoon&&window.pushSoon()}catch(e){}};
 const fmt=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
@@ -2665,7 +2668,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#un
 /* login gate */
 async function showGate(on){$g('gate').classList.toggle('on',on);$g('livebar').classList.toggle('on',!on);if(on)setTimeout(()=>$g('g_e').focus(),50)}
 async function onSession(s){
-  session=s;showGate(!s);if(!s)return;
+  session=s;showGate(!s);if(!s)return;if(window.__foreignData){window.__foreignData=0;setTimeout(()=>toast('Saved data from another auction version was ignored (left untouched). Starting with a fresh auction.','ok'),800)}
   setSync('busy');
   try{const {data}=await sb.from('auction_state').select('payload').eq('id',1).single();cloud=data&&data.payload}catch(e){}
   if(!cloud||cloud.v!==2||activity())pushNow();else{setSync('ok');$g('lb_t').textContent='Connected · press Sync now to publish'}}
